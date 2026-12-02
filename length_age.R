@@ -3666,6 +3666,8 @@ AIC(M1a,M1c_poly) # better than the model with linear terms
 # intraclass correlation is σα2/ (σα2 + σε2):
 10.88191  /(10.88191  +20.20816)
 
+cor.test(length_age12_stack$distance,length_age12_stack$CPUE_Abbo_samesize_avg_lifespan, method = "spearman")
+  
 # export results in excel
 anovaM1a<-anova.lme(M1c_poly, type = "marginal", adjustSigma = F) 
 write.xlsx(anovaM1a, file="G:/My Drive/anovaM1a.xlsx",
@@ -3929,10 +3931,18 @@ ggemmeans(M1c_poly, terms = c("CPUE_Abbo_samesize_avg_lifespan", "age")) %>%
 139.93 -219.93
 summary(length_age12_stack$CPUE_Abbo_samesize_avg_lifespan)
 (303.08-206.61)/303.08
+(303.08-206.61)/206.61
+
 (219.93-139.93 )/219.93
+(219.93-139.93 )/139.93
+
 # in terms of volume:
 (303.08^3-206.61^3)/303.08^3
+(303.08^3-206.61^3)/206.61^3
+
 (219.93^3-139.93 ^3)/219.93^3
+(219.93^3-139.93^3 )/139.93^3
+
 # difference in grams, where W = 0.00001 * L_mm**3
 0.00001*97.18**3
 0.00001*75.58**3
@@ -4177,17 +4187,40 @@ ggplot(length_age12_stack_time_series7, aes(x = year, y = total_length, colour =
 # new addition: don't include a correlation str if not necessary. test for residual autocorrelation and/or
 # run models without year as random and see how much difference there is: slope quite similars, SE reduced 
 # for model without random factor, as expected
+unique(length_age12_stack_time_series7$sub.location_age)
 
 # check model for single site
-my_site_age1 <- length_age12_stack_time_series7[length_age12_stack_time_series7$sub.location_age == "Vaxholm_3", ]
+
+### OBS
 my_site_age1 <- length_age12_stack_time_series7[length_age12_stack_time_series7$sub.location_age == "Asköfjärden_2", ]
+my_site_age1 <- length_age12_stack_time_series7[length_age12_stack_time_series7$sub.location_age == "Asköfjärden_3", ]
+my_site_age1 <- length_age12_stack_time_series7[length_age12_stack_time_series7$sub.location_age == "Asköfjärden_4", ]
+my_site_age1 <- length_age12_stack_time_series7[length_age12_stack_time_series7$sub.location_age == "Asköfjärden_5", ]
+my_site_age1 <- length_age12_stack_time_series7[length_age12_stack_time_series7$sub.location_age == "Finbo, Åland_2", ]
+my_site_age1 <- length_age12_stack_time_series7[length_age12_stack_time_series7$sub.location_age == "Finbo, Åland_3", ]
+my_site_age1 <- length_age12_stack_time_series7[length_age12_stack_time_series7$sub.location_age == "Finbo, Åland_4", ]
+my_site_age1 <- length_age12_stack_time_series7[length_age12_stack_time_series7$sub.location_age == "Finbo, Åland_5", ]
+my_site_age1 <- length_age12_stack_time_series7[length_age12_stack_time_series7$sub.location_age == "Vaxholm_5", ]
 M1 <- lm(total_length ~ year+day_of_month, 
           na.action=na.omit, data=my_site_age1) 
-summary(M1)
-plot(M1)
 my_site_age1$E1<-resid(M1)
-plot(E1~year, data=my_site_age1)
+boxplot(E1~year, data=my_site_age1)
+
+# testing if there is autocorrelation after including year as random
+M2 <- lme(total_length ~ year+day_of_month, random =~1|year,
+          na.action=na.omit, method = "REML", data=my_site_age1) 
+my_site_age1$E2<-resid(M2)
+boxplot(E2~year, data=my_site_age1)
+
+# and using ACF
+# OBS: this approach is not informative in our case because we don't have repeated measurement,
+# that is, fish are not measured multiple times. Hence our observations do not form a time series 
+# ordered along a meaningful temporal sequence. See also our reply to reviewer
 acf(my_site_age1$E1) # Significant spikes outside the blue bands suggest autocorrelation at those lags.
+acf(my_site_age1$E2) # Significant spikes outside the blue bands suggest autocorrelation at those lags.
+ACF(M2)
+plot(ACF(M2))
+## further tests ##
 # install.packages("lmtest")
 library(lmtest)
 dwtest(M1)  # Durbin–Watson test
@@ -4201,6 +4234,7 @@ bgtest(M1, order = 4) # If the p-value is small, residuals show autocorrelation 
 # Box.test with Ljung-Box, test up to lag 10 (adjust as needed)
 Box.test(my_site_age1$E1, lag = 10, type = "Ljung-Box") # Small p-value indicates residual autocorrelation across the tested lags.
 # there is autocorrelation
+
 #####
 
 # with year as random:
@@ -7019,7 +7053,7 @@ ggplot() +
 
 
 #### MAX CODES FOR BOOTSTRAPPING ####
-# last update to the his script on 12/06/2026 (skip three older previous versions)
+# last update to the his script on september 2026 (skip three older previous versions)
 library(lme4)
 library(tidyr)
 library(dplyr)
@@ -7211,8 +7245,9 @@ boot_results <- map(seq_len(nboot), function(b) {
   
   # Some models fail, especially as we increase the number of bootstrap replicates. This avoids breaking the entire loop
   m2 <- tryCatch(lmer(
-    size_slope ~ temp_slope*age + stick_slope*age + (1|location),
+    #size_slope ~ temp_slope*age + stick_slope*age + (1|location),
     #size_slope ~ stick_slope*age + (1|location), # if I want to include temp and stsp in alternative models pga collinearity
+    size_slope ~ temp_slope*age + (1|location), # if I want to include temp and stsp in alternative models pga collinearity
     data = d2,
     weights = weights_sc # does it still make sense to include weight? try also without
   ),
