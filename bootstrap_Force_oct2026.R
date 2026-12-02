@@ -111,6 +111,7 @@ stick_grid_global <- seq(
 # Bootstrap! Approach is to fit models to the covariates on bootstrapped data, then n times,
 # fit a model with the length trend as the response and the n_th covariate slope as the covariate
 
+
 nboot <- 500 # Max did it 5000 in the last version, check
 set.seed(123) # ensures you get the same “random” bootstrap each time 
 
