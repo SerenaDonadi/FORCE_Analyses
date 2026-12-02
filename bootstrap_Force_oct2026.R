@@ -177,9 +177,9 @@ boot_results <- map(seq_len(nboot), function(b) {
   
   # Some models fail, especially as we increase the number of bootstrap replicates. This avoids breaking the entire loop
   m2 <- tryCatch(lmer(
-    #size_slope ~ temp_slope*age + stick_slope*age + (1|location),
+    size_slope ~ temp_slope*age + stick_slope*age + (1|location),
     #size_slope ~ stick_slope*age + (1|location), # if I want to include temp and stsp in alternative models pga collinearity
-    size_slope ~ temp_slope*age + (1|location), # if I want to include temp and stsp in alternative models pga collinearity
+    #size_slope ~ temp_slope*age + (1|location), # if I want to include temp and stsp in alternative models pga collinearity
     data = d2,
     weights = weights_sc 
   ),
